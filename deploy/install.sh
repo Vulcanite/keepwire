@@ -52,12 +52,13 @@ write_config() {
         current=$(sed -n 's/^KEEPWIRE_LISTEN=//p' "$CONFIG")
         [[ $current == "$address":* ]] ||
             info "WARNING: it says KEEPWIRE_LISTEN=$current, but the VPN address is $address"
-        sed -n 's/^KEEPWIRE_HOSTS=//p' "$CONFIG" | tr -d ' "' | tr ',' '\n' | grep -Fx -- "$host" >/dev/null ||
+        sed -n 's/^KEEPWIRE_HOSTS=//p' "$CONFIG" | tr -d " \"'" | tr ',' '\n' | grep -Fx -- "$host" >/dev/null ||
             info "WARNING: $host is not in KEEPWIRE_HOSTS there, so the server will refuse that name"
         return
     fi
     cat > "$CONFIG" <<ENV
 # Settings of the KeepWire server. docs/SPEC.md explains each one.
+# Write the values without quotes, spaces or backslashes.
 # After a change: sudo systemctl restart keepwire
 KEEPWIRE_LISTEN=$address:443
 KEEPWIRE_HOSTS=$host

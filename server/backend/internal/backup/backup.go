@@ -185,7 +185,7 @@ func (s *Service) backUp(ctx context.Context, dir string) (size int64, err error
 		if !strings.HasPrefix(e.Name(), tempPrefix) {
 			continue
 		}
-		// `sudo keepwire backup` may have left one that only root can remove. A backup matters more.
+		// Root may have made one that we cannot remove. A backup matters more.
 		if err := os.RemoveAll(filepath.Join(dir, e.Name())); err != nil {
 			s.log.Warn("cannot remove what an interrupted backup left behind", "err", err)
 		}
