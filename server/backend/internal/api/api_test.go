@@ -526,7 +526,13 @@ func TestRekey(t *testing.T) {
 		}
 	}
 
+	// The login key was right each time, so these are not guesses.
 	s.clock.advance(time.Hour / 2)
+	for range addrFree + 2 {
+		s.do("POST", "/rekey", with(body, "seq", 3)).want(409, "vault_changed")
+		s.do("POST", "/rekey", with(body, "items", []object{item(1, 5)})).want(409, "conflict")
+	}
+
 	res := s.do("POST", "/rekey", body)
 	res.want(200, "")
 	if v := res.json(); v["seq"] != 7.0 || len(v["items"].([]any)) != 3 {

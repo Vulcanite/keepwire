@@ -96,7 +96,7 @@ export class Api {
   putItems = (items: ItemWrite[]) => this.call<SyncResponse>("POST", "/items/batch", { items });
   changePassword = (r: ChangePasswordRequest) => this.call<void>("POST", "/password", r);
   /** Sends the whole vault, so it gets more time. Returns the items it wrote. */
-  rekey = (r: RekeyRequest) => this.call<SyncResponse>("POST", "/rekey", r, 60000);
+  rekey = (r: RekeyRequest) => this.call<SyncResponse>("POST", "/rekey", r, 5 * 60_000);
   sessions = () => this.call<{ sessions: SessionInfo[] }>("GET", "/sessions");
   revokeSession = (id: string) => this.call<void>("DELETE", `/sessions/${id}`);
   system = () => this.call<SystemStatus>("GET", "/system");

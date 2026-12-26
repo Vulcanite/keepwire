@@ -125,8 +125,8 @@ interface InputProps {
 
 function SecretInput({ label, value, onChange, reveal = false, block, onCopy }: InputProps & { reveal?: boolean; block?: boolean | undefined; onCopy?: () => void }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const shown = open || reveal;
+  const [shown, setShown] = useState(reveal);
+  useEffect(() => setShown(reveal), [reveal]);
   const props = { id, autoComplete: "off", spellCheck: false, value, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
   return (
     <div className="field">
@@ -137,7 +137,7 @@ function SecretInput({ label, value, onChange, reveal = false, block, onCopy }: 
         ) : (
           <input {...props} type={shown ? "text" : "password"} className="mono" />
         )}
-        <IconButton icon={shown ? "eyeOff" : "eye"} label={`${shown ? "Hide" : "Show"} ${inSentence(label)}`} onClick={() => setOpen(!shown)} />
+        <IconButton icon={shown ? "eyeOff" : "eye"} label={`${shown ? "Hide" : "Show"} ${inSentence(label)}`} onClick={() => setShown(!shown)} />
         {value && onCopy && <IconButton icon="copy" label={`Copy ${inSentence(label)}`} onClick={onCopy} />}
       </div>
     </div>

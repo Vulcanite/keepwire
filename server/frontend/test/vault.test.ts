@@ -1,4 +1,4 @@
-import { applyEdit, emptyDraft, type VaultItem, generateSecretKey } from "@keepwire/shared";
+import { applyEdit, emptyDraft, VaultCrypto, type VaultItem, generateSecretKey } from "@keepwire/shared";
 import { beforeEach, expect, test, vi } from "vitest";
 import { host } from "../src/host.ts";
 import { ConflictError, Vault } from "../src/vault.ts";
@@ -230,6 +230,17 @@ test("replacing the Secret Key: the old key is useless, and every item is under 
   expect(b.state).toMatchObject({ rollback: false, unreadable: [], items: [{ item: { name: "Bank", password: "hunter3" } }] });
   await b.changePassword(PASSWORD, "quiet lantern orbit");
   expect(names(await Vault.unlock("quiet lantern orbit", newKey))).toEqual(["Bank"]);
+});
+
+test("a vault too large to encrypt again in one request says so, and stays as it is", async () => {
+  await a.save(ID, 0, item("Bank"));
+  const before = structuredClone(server.items);
+  const spy = vi.spyOn(VaultCrypto.prototype, "encrypt").mockResolvedValue({ v: 1, nonce: "", ct: "A".repeat(32 * 1024 * 1024) });
+  await expect(a.replaceSecretKey(PASSWORD, generateSecretKey())).rejects.toThrow("too much to encrypt again");
+  spy.mockRestore();
+  expect(server.items).toEqual(before);
+  await a.save(ID, 1, item("Bank 2"));
+  expect(names(await Vault.unlock(PASSWORD, secretKey))).toEqual(["Bank 2"]);
 });
 
 test("replacing the Secret Key takes in what another device wrote just before", async () => {

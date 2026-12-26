@@ -441,6 +441,27 @@ test("locks together with the extension, and stays open while the popup is used"
   }
 });
 
+test("a lock drops the new item that the popup asked for", async () => {
+  const real = host.lock;
+  let lockedOutside = () => {};
+  host.lock = { ...real, onLock: (listener) => ((lockedOutside = listener), () => {}) };
+  try {
+    const { secretKeyText } = await existingVault();
+    setAddRequest({ url: "", password: "generated-one" });
+    render(<App />);
+    await screen.findByRole("heading", { name: "Unlock KeepWire" });
+    act(() => lockedOutside());
+    await type("Master password", PASSWORD);
+    await type("Secret Key", secretKeyText);
+    await click("Unlock");
+    await screen.findByRole("button", { name: /^DBS/ }, LONG);
+    expect(screen.queryByLabelText("Name")).toBeNull();
+  } finally {
+    host.lock = real;
+    setAddRequest(null);
+  }
+});
+
 test("a lock while the vault is opening wins", async () => {
   const real = host.lock;
   let lockedOutside = () => {};

@@ -52,7 +52,7 @@ write_config() {
         current=$(sed -n 's/^KEEPWIRE_LISTEN=//p' "$CONFIG")
         [[ $current == "$address":* ]] ||
             info "WARNING: it says KEEPWIRE_LISTEN=$current, but the VPN address is $address"
-        grep -q "^KEEPWIRE_HOSTS=.*$host" "$CONFIG" ||
+        sed -n 's/^KEEPWIRE_HOSTS=//p' "$CONFIG" | tr -d ' "' | tr ',' '\n' | grep -Fx -- "$host" >/dev/null ||
             info "WARNING: $host is not in KEEPWIRE_HOSTS there, so the server will refuse that name"
         return
     fi
@@ -93,10 +93,14 @@ install_command() {
     cat > "$COMMAND" <<'WRAPPER'
 #!/bin/sh
 # Runs KeepWire with the settings of the service. Only root can read them.
+# systemd takes a value as it is. A shell would act on a $ or & in a password, so do not source the file.
 if [ -r /etc/keepwire/keepwire.env ]; then
-    set -a
-    . /etc/keepwire/keepwire.env
-    set +a
+    while read -r line || [ -n "$line" ]; do
+        case $line in KEEPWIRE_*=*) ;; *) continue ;; esac
+        value=${line#*=}
+        case $value in \"*\" | \'*\') value=${value#?} value=${value%?} ;; esac
+        export "${line%%=*}=$value"
+    done < /etc/keepwire/keepwire.env
 fi
 exec /usr/local/libexec/keepwire/keepwire "$@"
 WRAPPER

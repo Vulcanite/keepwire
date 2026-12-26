@@ -19,7 +19,7 @@ export const setAutoLockMinutes = (n: number) => localStorage.setItem(AUTO_LOCK,
 /** The newest change counter this browser has seen, so a rollback between visits is noticed too. */
 export function lastSeq(vaultId: string): number {
   const [id, seq] = (localStorage.getItem(LAST_SEQ) ?? "").split("|");
-  return id === vaultId ? Number(seq) : 0;
+  return id === vaultId ? Number(seq) || 0 : 0;
 }
 /** Only ever moves forward: a slow answer in one tab must not undo what another tab has seen. */
 export function noteSeq(vaultId: string, seq: number) {

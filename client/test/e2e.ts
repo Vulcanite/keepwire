@@ -487,6 +487,18 @@ try {
     assert.equal(await pasted(), "mail-pass");
     await wait(33_000);
     assert.equal(await pasted(), "");
+
+    // Again, with a clipboard page left open by an interrupted attempt. This time the alarm rings at once.
+    const again = await openPopup();
+    await again.getByRole("button", { name: "Copy password for Mail" }).click();
+    await again.getByText("Password copied").waitFor();
+    await closePopup();
+    assert.equal(await pasted(), "mail-pass");
+    await helper.evaluate(async () => {
+      await chrome.offscreen.createDocument({ url: "offscreen.html", reasons: ["CLIPBOARD" as chrome.offscreen.Reason], justification: "test" });
+      await chrome.alarms.create("clear-clipboard", { when: Date.now() });
+    });
+    await until("an empty clipboard", async () => (await pasted()) === "");
   });
 
   await step("conflict: shows the other edit and saves over it on request", async () => {
@@ -505,6 +517,9 @@ try {
     await shot(popup, "edit-generator");
     const field = popup.getByLabel("Password", { exact: true });
     await until("a generated password", async () => (await field.inputValue()) !== "mail-pass");
+    assert.equal(await field.getAttribute("type"), "text");
+    await popup.getByRole("button", { name: "Hide password" }).click();
+    assert.equal(await field.getAttribute("type"), "password");
     await field.fill("mail-pass");
     await writeElsewhere(mailId, 1, { name: "Mail", username: "theirs@example.org", password: "mail-pass", urls: ["https://mail.example.org"] });
     await popup.getByRole("button", { name: "Save" }).click();

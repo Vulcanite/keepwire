@@ -11,18 +11,34 @@ export async function clearLater(copied: string): Promise<void> {
   await chrome.alarms.create(CLEAR_CLIPBOARD, { delayInMinutes: 0.5 });
 }
 
-/** Service workers have no clipboard, so Chrome needs a page for it. Firefox runs the background in one. */
 export async function clearNow(): Promise<void> {
   const { clipboard } = await memory.get();
   if (!clipboard) return;
   await memory.remove(["clipboard"]);
-  if (isFirefox) return clearClipboard(clipboard);
-  await chrome.offscreen.createDocument({
+  try {
+    await (isFirefox ? clearClipboard(clipboard) : clearInPage(clipboard));
+  } catch {
+    if ((await memory.get()).clipboard) return; // copied since then, and that has its own alarm
+    await memory.set({ clipboard });
+    await chrome.alarms.create(CLEAR_CLIPBOARD, { delayInMinutes: 0.5 });
+  }
+}
+
+/** Service workers have no clipboard, so Chrome needs a page for it. Firefox runs the background in one. */
+async function clearInPage(hash: string): Promise<void> {
+  const page = {
     url: "offscreen.html",
     reasons: [chrome.offscreen.Reason.CLIPBOARD],
     justification: "Clear a copied password from the clipboard",
-  });
-  await chrome.runtime.sendMessage({ type: CLEAR_CLIPBOARD, hash: clipboard }).finally(() => chrome.offscreen.closeDocument());
+  };
+  // Fails if an interrupted attempt left the page open. That one works as well.
+  await chrome.offscreen.createDocument(page).catch(() => {});
+  try {
+    const cleared = await chrome.runtime.sendMessage({ type: CLEAR_CLIPBOARD, hash });
+    if (!cleared) throw new Error("No page cleared the clipboard");
+  } finally {
+    await chrome.offscreen.closeDocument().catch(() => {});
+  }
 }
 
 /** Runs in a page. Without the clipboardRead permission it cannot compare, so it clears regardless. */

@@ -74,9 +74,11 @@ func restore(ctx context.Context, cfg config.Config, args []string, out io.Write
 	if err != nil {
 		return fmt.Errorf("this backup cannot be used: %w", err)
 	}
-	if err := clean(ctx, candidate); err != nil {
-		return err
+	rebuilt := filepath.Join(tmp, "rebuilt.db")
+	if err := rebuild(ctx, candidate, rebuilt); err != nil {
+		return fmt.Errorf("this backup cannot be used: %w", err)
 	}
+	candidate = rebuilt
 	if err := matchOwner(candidate, dir); err != nil {
 		return err
 	}
@@ -277,14 +279,32 @@ func (r record) check(newest int64) error {
 	return check.Envelope(e)
 }
 
-// clean ends every session, which a raw database still has. It must run after verify, because a trigger
-// in the file could act on it.
-func clean(ctx context.Context, path string) error {
-	db, err := sql.Open("sqlite", path)
+// rebuild copies the data into a new database with our own tables. The tables in the file may lack rules that
+// the server relies on, such as the one that there is only one vault. Sessions stay behind.
+func rebuild(ctx context.Context, from, to string) error {
+	st, err := store.Open(ctx, to)
 	if err != nil {
 		return err
 	}
-	return errors.Join(backup.Clean(ctx, db), db.Close())
+	defer st.Close()
+	db := st.DB()
+	db.SetMaxOpenConns(1) // ATTACH counts for one connection only
+	if _, err := db.ExecContext(ctx, `ATTACH ? AS old`, from); err != nil {
+		return err
+	}
+	for _, stmt := range []string{
+		`INSERT INTO vault (id, vault_id, kdf, verifier, wrapped_vault_key, seq, created_at, updated_at)
+			SELECT id, vault_id, kdf, verifier, wrapped_vault_key, seq, created_at, updated_at FROM old.vault`,
+		`INSERT INTO items (id, revision, seq, deleted, envelope, updated_at)
+			SELECT id, revision, seq, deleted, envelope, updated_at FROM old.items`,
+		`INSERT OR REPLACE INTO meta (key, value) SELECT key, value FROM old.meta`,
+		`DETACH old`,
+	} {
+		if _, err := db.ExecContext(ctx, stmt); err != nil {
+			return err
+		}
+	}
+	return errors.Join(backup.Clean(ctx, db), st.Close())
 }
 
 // matchOwner gives the file to the owner of dir. As root, the service could not open it otherwise.
@@ -305,15 +325,16 @@ func matchOwner(path, dir string) error {
 func swap(candidate, path string) (old string, err error) {
 	if _, err := os.Lstat(path); err == nil {
 		old = path + ".replaced-" + time.Now().UTC().Format("2006-01-02T15-04-05Z")
+		// First, because it fails if the name is taken. Nothing has changed then.
+		if err := os.Link(path, old); err != nil {
+			return "", err
+		}
 		// These are gone unless the old database is damaged. SQLite would apply a leftover log to
-		// the new database, so they must move first.
+		// the new database, so they must move before it comes.
 		for _, suffix := range []string{"-wal", "-shm"} {
 			if err := os.Rename(path+suffix, old+suffix); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return "", err
 			}
-		}
-		if err := os.Link(path, old); err != nil {
-			return "", err
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", err

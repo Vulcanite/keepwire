@@ -5,10 +5,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -35,10 +37,10 @@ type Status struct {
 }
 
 const (
-	timeout   = 30 * time.Minute
-	firstWait = 5 * time.Minute // after a failure; doubles each time
-	maxWait   = 6 * time.Hour
-	tempName  = ".backup-*" // temporary directories, beside the database
+	timeout    = 30 * time.Minute
+	firstWait  = 5 * time.Minute // after a failure; doubles each time
+	maxWait    = 6 * time.Hour
+	tempPrefix = ".backup-" // temporary directories, beside the database
 )
 
 type Service struct {
@@ -49,6 +51,7 @@ type Service struct {
 
 	running  atomic.Bool
 	failures atomic.Int32 // in a row
+	failedAt atomic.Pointer[time.Time]
 }
 
 // New never fails: with no R2 settings it returns a service that reports Configured false.
@@ -147,7 +150,15 @@ func (s *Service) Run(ctx context.Context) error {
 	if errors.Is(err, context.Canceled) {
 		return err // the server is stopping; the next start tries again
 	}
-	if err := errors.Join(err, s.record(ctx, size, err)); err != nil {
+	if recordErr := s.record(ctx, size, err); recordErr != nil {
+		if err == nil {
+			recordErr = fmt.Errorf("the backup is uploaded, but its date could not be saved: %w", recordErr)
+		}
+		err = errors.Join(err, recordErr)
+	}
+	if err != nil {
+		now := s.now()
+		s.failedAt.Store(&now) // not read from the database: that may be what failed
 		s.failures.Add(1)
 		s.log.Error("backup failed", "err", err)
 		return err
@@ -166,16 +177,20 @@ func (s *Service) backUp(ctx context.Context, dir string) (size int64, err error
 	}
 
 	// We hold the lock, so any directory already here was left by a crash.
-	stale, err := filepath.Glob(filepath.Join(dir, tempName))
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return 0, err
 	}
-	for _, d := range stale {
-		if err := os.RemoveAll(d); err != nil {
-			return 0, err
+	for _, e := range entries {
+		if !strings.HasPrefix(e.Name(), tempPrefix) {
+			continue
+		}
+		// `sudo keepwire backup` may have left one that only root can remove. A backup matters more.
+		if err := os.RemoveAll(filepath.Join(dir, e.Name())); err != nil {
+			s.log.Warn("cannot remove what an interrupted backup left behind", "err", err)
 		}
 	}
-	tmp, err := os.MkdirTemp(dir, tempName) // mode 0700
+	tmp, err := os.MkdirTemp(dir, tempPrefix+"*") // mode 0700
 	if err != nil {
 		return 0, err
 	}
@@ -253,7 +268,7 @@ func (s *Service) Status() Status {
 	st.LastSuccessAt = parseTime(meta[keySuccessAt])
 	st.LastErrorAt = parseTime(meta[keyErrorAt])
 	if st.Configured {
-		next := nextRun(s.now().UTC(), s.cfg.BackupHour, st.LastSuccessAt, st.LastErrorAt, s.failures.Load())
+		next := nextRun(s.now().UTC(), s.cfg.BackupHour, st.LastSuccessAt, s.failedAt.Load(), s.failures.Load())
 		st.NextRunAt = &next
 	}
 	return st

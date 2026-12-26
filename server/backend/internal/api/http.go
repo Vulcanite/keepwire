@@ -1,9 +1,8 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
-	"io"
 	"mime"
 	"net"
 	"net/http"
@@ -91,22 +90,19 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 func writeJSON(w http.ResponseWriter, status int, v any) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v) // fails only if the client has gone
+	json.MarshalWrite(w, v) // fails only if the client has gone
 	return nil
 }
 
-// readJSON decodes a body strictly: one JSON value, no unknown fields, at most limit bytes.
+// readJSON decodes a body strictly: one JSON value, no unknown fields, at most limit bytes. It decodes
+// while it reads. Holding a large body in memory as well would be too much for a small server.
 func readJSON(w http.ResponseWriter, r *http.Request, limit int64, v any) error {
 	if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
 		return errContentType
 	}
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
-	dec.DisallowUnknownFields()
-	err := dec.Decode(v)
+	err := json.UnmarshalRead(http.MaxBytesReader(w, r.Body, limit), v, json.RejectUnknownMembers(true))
 	if err == nil {
-		if _, err = dec.Token(); err == io.EOF {
-			return nil
-		}
+		return nil
 	}
 	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 		return errTooLarge

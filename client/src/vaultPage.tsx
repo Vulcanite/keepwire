@@ -7,7 +7,7 @@ import "@keepwire/frontend/styles.css";
 import { createRoot } from "react-dom/client";
 import { FIND_VAULT_PAGE, type VaultTab } from "./fullVault.ts";
 import { DEFAULT_LOCK_MINUTES } from "./lock.ts";
-import { send } from "./messages.ts";
+import { isFromExtension, send } from "./messages.ts";
 import { disk, memory } from "./store.ts";
 import { shareCopy } from "./vaultCopy.ts";
 
@@ -58,8 +58,8 @@ async function start() {
     onActivity: (listener) => whenSet("lastActive", listener),
   };
 
-  chrome.runtime.onMessage.addListener((message: { type?: string }, _sender, respond: (tab: VaultTab | null) => void) => {
-    if (message.type !== FIND_VAULT_PAGE) return;
+  chrome.runtime.onMessage.addListener((message: { type?: string }, sender, respond: (tab: VaultTab | null) => void) => {
+    if (!isFromExtension(sender) || message.type !== FIND_VAULT_PAGE) return;
     void chrome.tabs.getCurrent().then((tab) => respond(tab?.id === undefined ? null : { id: tab.id, windowId: tab.windowId }));
     return true;
   });

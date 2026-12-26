@@ -101,7 +101,7 @@ func (f *fixture) fill(t *testing.T) {
 
 func (f *fixture) leftovers(t *testing.T) []string {
 	t.Helper()
-	found, err := filepath.Glob(filepath.Join(f.dir, tempName))
+	found, err := filepath.Glob(filepath.Join(f.dir, ".backup-*"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -290,6 +290,41 @@ func TestOnlyOneAtATime(t *testing.T) {
 	close(release)
 	if err := <-done; err != nil {
 		t.Error(err)
+	}
+}
+
+// The upload is there, but the server cannot tell the user. It must not upload again every minute.
+func TestUnsavedResultWaitsToo(t *testing.T) {
+	f := setup(t)
+	f.fill(t)
+	f.exec(t, `CREATE TRIGGER t BEFORE INSERT ON meta WHEN NEW.key = 'backup_last_success_at' BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+	if err := f.Run(ctx); err == nil || !strings.Contains(err.Error(), "the backup is uploaded, but") {
+		t.Fatalf("err = %v", err)
+	}
+	if next := f.Status().NextRunAt; time.Until(*next) < 4*time.Minute {
+		t.Errorf("the next backup is at %v", next)
+	}
+}
+
+func TestLeftoversDoNotStopABackup(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root can remove everything")
+	}
+	f := setup(t)
+	f.fill(t)
+	old, stuck := filepath.Join(f.dir, ".backup-1"), filepath.Join(f.dir, ".backup-2")
+	for _, dir := range []string{old, stuck} {
+		if err := errors.Join(os.Mkdir(dir, 0o700), os.WriteFile(filepath.Join(dir, "snapshot.db"), nil, 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	os.Chmod(stuck, 0) // as if it were root's
+	defer os.Chmod(stuck, 0o700)
+	if err := f.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if left := f.leftovers(t); len(left) != 1 || left[0] != stuck {
+		t.Errorf("left: %v", left)
 	}
 }
 
