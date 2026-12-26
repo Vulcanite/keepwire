@@ -237,6 +237,7 @@ const EXAMPLES: Record<ItemType, string> = {
   card: "Credit, debit or prepaid",
   bank: "Account number, branch code, IBAN",
   sshKey: "Key pair, passphrase, server",
+  apiKey: "Key, token or client secret",
   note: "Any text, encrypted",
 };
 

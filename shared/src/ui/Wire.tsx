@@ -6,7 +6,8 @@ const HUNG: { type: ItemType; colour: string; tilt: number }[] = [
   { type: "login", colour: "tag-0", tilt: 3 },
   { type: "sshKey", colour: "tag-1", tilt: -2 },
   { type: "card", colour: "tag-2", tilt: 5 },
-  { type: "note", colour: "tag-4", tilt: -3 },
+  { type: "apiKey", colour: "tag-5", tilt: -3 },
+  { type: "note", colour: "tag-4", tilt: 4 },
 ];
 
 /** Decoration for the screens outside the vault: one tag on a wire for each kind of item it keeps. */

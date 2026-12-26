@@ -90,6 +90,15 @@ describe("items", () => {
     expect(subtitle({ ...card, type: "bank", fields: { bank: "DBS", number: "1234" } })).toBe("DBS");
   });
 
+  it("find an API key by its service, and show no part of the key", () => {
+    const item = { ...emptyDraft("apiKey"), name: "Payments", fields: { service: "Stripe", account: "Shop", keyId: "AKIA123", key: "sk_live_canary" } };
+    expect(subtitle(item)).toBe("Stripe, Shop");
+    expect(subtitle(emptyDraft("apiKey"))).toBe("API key");
+    expect(matchesWords(searchText(item), "stripe api key akia")).toBe(true);
+    expect(matchesWords(searchText(item), "canary")).toBe(false);
+    expect(itemRows(item).map((r) => [r.label, r.secret])).toEqual([["Service", false], ["Key ID", false], ["API key", true], ["Account or project", false]]);
+  });
+
   it("list filled-in fields only, and copy a card number without spaces", () => {
     expect(itemRows(card).map((r) => [r.label, r.value, r.shown, r.secret])).toEqual([
       ["Card number", "4242424242424242", "4242 4242 4242 4242", true],

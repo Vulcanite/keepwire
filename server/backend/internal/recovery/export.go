@@ -191,7 +191,7 @@ func writeJSON(w io.Writer, vaultID string, items []json.RawMessage) error {
 type item struct {
 	Type, Name, Username, Password, TOTP, Notes string
 	URLs                                        []string
-	Fields                                      json.RawMessage // what cards, bank accounts and SSH keys hold
+	Fields                                      json.RawMessage // what cards, bank accounts, SSH keys and API keys hold
 	Favorite                                    bool
 }
 

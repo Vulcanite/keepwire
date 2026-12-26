@@ -175,7 +175,7 @@ dialog > * + * { margin-top: 14px; }
   .back { display: inline-flex; }
   .sheet { padding: 22px 18px; }
   .wire { height: 150px; margin-bottom: 4px; }
-  .wire-tags { gap: 14px; }
+  .wire-tags { gap: clamp(2px, (100vw - 352px) / 5, 14px); }
   .kit { padding: 16px; }
   .kit .secret-key { font-size: 17px; }
   .compare thead { display: none; }

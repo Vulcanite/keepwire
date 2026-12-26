@@ -126,12 +126,14 @@ test("a KeepWire export brings cards back as cards", () => {
     `type,name,url,username,password,totp,fields,notes,favorite
 card,Travel,,,,,"{""number"":""4242"",""pin"":""1""}",mine,true
 sshKey,Server,,,,,"{""privateKey"":""a\\nb\\n""}",,false
+apiKey,Stripe,,,,,"{""key"":""sk_live_1"",""service"":""Stripe""}",,false
 card,Broken,,,,,{oops,,false
 elsewhere,Other,,,,,"{""a"":""b""}",,false`,
   );
   expect(items.map(({ item }) => [item.type, item.name, item.fields, item.notes])).toEqual([
     ["card", "Travel", { number: "4242", pin: "1" }, "mine"],
     ["sshKey", "Server", { privateKey: "a\nb\n" }, ""],
+    ["apiKey", "Stripe", { key: "sk_live_1", service: "Stripe" }, ""],
     ["note", "Broken", {}, "fields: {oops"],
     ["note", "Other", {}, 'fields: {"a":"b"}'],
   ]);

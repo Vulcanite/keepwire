@@ -14,6 +14,10 @@ const QUICK: Partial<Record<ItemType, { key: string; what: string; icon: IconNam
   card: [{ key: "number", what: "card number", icon: "copy" }],
   bank: [{ key: "number", what: "account number", icon: "copy" }],
   sshKey: [{ key: "publicKey", what: "public key", icon: "copy" }],
+  apiKey: [
+    { key: "keyId", what: "key ID", icon: "user" },
+    { key: "key", what: "API key", icon: "key" },
+  ],
 };
 
 export const quickCopies = (item: Summary) => (QUICK[item.type] ?? []).filter((q) => item.has.includes(q.key));

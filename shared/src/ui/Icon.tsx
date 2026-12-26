@@ -3,6 +3,7 @@ import type { ItemType } from "../types.ts";
 // Drawn on a 24 by 24 grid with a 1.75 stroke.
 const PATHS = {
   all: "M4 6.5h16M4 12h16M4 17.5h16",
+  api: "M8 7.5 3.5 12 8 16.5M16 7.5l4.5 4.5-4.5 4.5M13.5 5.5l-3 13",
   back: "m14.5 5-7 7 7 7",
   bank: "M3.5 9.5 12 4l8.5 5.5zM6 10v7m4-7v7m4-7v7m4-7v7M3.5 20h17",
   card: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M7 15h3",
@@ -29,7 +30,14 @@ const PATHS = {
 } as const;
 export type IconName = keyof typeof PATHS;
 
-export const TYPE_ICONS: Record<ItemType, IconName> = { login: "login", card: "card", bank: "bank", sshKey: "key", note: "note" };
+export const TYPE_ICONS: Record<ItemType, IconName> = {
+  login: "login",
+  card: "card",
+  bank: "bank",
+  sshKey: "key",
+  apiKey: "api",
+  note: "note",
+};
 
 export const Icon = ({ name, filled }: { name: IconName; filled?: boolean }) => (
   <svg className={filled ? "icon filled" : "icon"} viewBox="0 0 24 24" aria-hidden="true">

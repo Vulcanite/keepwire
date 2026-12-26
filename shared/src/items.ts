@@ -63,6 +63,19 @@ export const ITEM_TYPES: Record<ItemType, TypeInfo> = {
       { key: "passphrase", label: "Passphrase", secret: true },
     ],
   },
+  apiKey: {
+    one: "API key",
+    many: "API keys",
+    fields: [
+      { key: "service", label: "Service" },
+      { key: "keyId", label: "Key ID", hint: "Only if there is one, such as an access key ID or a client ID." },
+      { key: "key", label: "API key", secret: true, hint: "The key, token or secret." },
+      { key: "account", label: "Account or project" },
+      { key: "address", label: "API address" },
+      { key: "permissions", label: "Permissions" },
+      { key: "expires", label: "Expires", hint: "For example 2027-03-31." },
+    ],
+  },
   note: { one: "Note", many: "Notes", fields: [] },
 };
 
@@ -191,6 +204,8 @@ export function subtitle(item: ItemDraft): string {
       return [[f["bank"] || "Account", ending(f["number"])].filter(Boolean).join(" "), currencyOf(f["country"] ?? "")].filter(Boolean).join(", ");
     case "sshKey":
       return [f["user"], f["host"]].filter(Boolean).join("@") || (f["publicKey"] ?? "").split(" ")[0] || "SSH key";
+    case "apiKey":
+      return [f["service"], f["account"]].filter(Boolean).join(", ") || "API key";
     default:
       return typeInfo(item.type).one;
   }

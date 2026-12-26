@@ -39,7 +39,7 @@ The web UI refuses a new master password shorter than 12 characters, and one tha
 
 ## Items
 
-Every item has a name, notes and a favourite mark. `ITEM_TYPES` in `shared/src/items.ts` lists the types and what each holds. Logins use `username`, `password`, `urls` and `totp`. Cards, bank accounts and SSH keys keep their values in `fields`, as text. A bank account's `country` is a two-letter ISO 3166 code. The currency follows from it and is not stored (`shared/src/currency.ts`). The server learns nothing about types. A client that meets a type it does not know shows its name and notes, and keeps the rest when it saves.
+Every item has a name, notes and a favourite mark. `ITEM_TYPES` in `shared/src/items.ts` lists the types and what each holds. Logins use `username`, `password`, `urls` and `totp`. Cards, bank accounts, SSH keys and API keys keep their values in `fields`, as text. A bank account's `country` is a two-letter ISO 3166 code. The currency follows from it and is not stored (`shared/src/currency.ts`). The server learns nothing about types. A client that meets a type it does not know shows its name and notes, and keeps the rest when it saves.
 
 `totp` is a base32 key (SHA-1, 6 digits, 30 seconds) or an `otpauth://totp/` link, which can also set SHA-256 or SHA-512, 7 or 8 digits, and the period. Codes follow RFC 6238 and are made on the client. The web UI can read the link from a picture of a QR code. The picture is read in the browser and is never stored or sent.
 

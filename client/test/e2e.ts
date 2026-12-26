@@ -98,6 +98,9 @@ await writeElsewhere(crypto.randomUUID(), 0, {
   name: "Codes", username: "sam", password: "codes-pass", totp: TOTP, urls: [`http://codes.example.edu:${SITE_PORT}`],
 });
 await writeElsewhere(crypto.randomUUID(), 0, {
+  type: "apiKey", name: "Payments live", fields: { service: "Stripe", account: "Shop", keyId: "key-id-7", key: "sk_live_canary", expires: "2027-03-31" },
+});
+await writeElsewhere(crypto.randomUUID(), 0, {
   type: "card", name: "Travel card", fields: { kind: "Credit", number: "4242 4242 4242 4242", holder: "SAM TAN", expiry: "08/29", cvv: "987" },
 });
 await writeElsewhere(crypto.randomUUID(), 0, { type: "note", name: "Wi-Fi at home", notes: "On the router" });
@@ -314,9 +317,24 @@ try {
     await popup.getByText("Card number copied").waitFor();
   });
 
+  await step("API keys: hidden until shown, and one click copies the key or its ID", async () => {
+    let popup = await openPopup();
+    await popup.getByRole("button", { name: "Copy key ID for Payments live" }).click();
+    await popup.getByText("Key ID copied").waitFor();
+    await popup.getByRole("button", { name: "Copy API key for Payments live" }).click();
+    await popup.getByText("API key copied").waitFor();
+    await popup.getByRole("button", { name: /^Payments live/ }).click();
+    await popup.getByText("2027-03-31").waitFor();
+    const text = async () => (await popup.locator(".popup").textContent()) ?? "";
+    assert(!(await text()).includes("canary"));
+    await shot(popup, "api-key");
+    await popup.getByRole("button", { name: "Show API key" }).click();
+    assert.match(await text(), /sk_live_canary/);
+  });
+
   await step("open full vault: reads a QR code, keeps no key, and uses the open tab again", async () => {
     await web.getByRole("button", { name: /^Travel card/ }).waitFor({ timeout: 30_000 });
-    assert.equal(await web.locator(".item").count(), 7);
+    assert.equal(await web.locator(".item").count(), 8);
     await shot(web, "web-open");
     // The extension's policy must let the QR reader load and work.
     await web.getByRole("button", { name: /^Mail/ }).click();
@@ -756,7 +774,8 @@ try {
     const popup = await openPopup();
     await popup.getByRole("button", { name: "Open full vault" }).waitFor();
     await popup.evaluate(() => { chrome.runtime.sendMessage = (async () => undefined) as typeof chrome.runtime.sendMessage; });
-    await popup.getByRole("button", { name: "Open full vault" }).click();
+    // A refresh that is still running may bring the message before the click.
+    await popup.getByRole("button", { name: "Open full vault" }).click({ timeout: 2000 }).catch(() => {});
     await popup.getByText(/Press Reload/).waitFor();
     await shot(popup, "needs-reload");
     await closePopup();
@@ -773,7 +792,7 @@ try {
 
   await step("nothing secret in storage.local, and no page errors", async () => {
     const onDisk = JSON.stringify(await helper.evaluate(() => chrome.storage.local.get()));
-    for (const secret of [PASSWORD, "a different password", "mail-pass", "codes-pass", TOTP, "4242 4242", "Harbour", "after-backup", "Wi-Fi", toBase64(vaultKey)]) {
+    for (const secret of [PASSWORD, "a different password", "mail-pass", "codes-pass", TOTP, "4242 4242", "sk_live_canary", "Harbour", "after-backup", "Wi-Fi", toBase64(vaultKey)]) {
       assert(!onDisk.includes(secret), secret);
     }
     assert.deepEqual(errors.filter((e) => !e.includes("Failed to load resource")), []);

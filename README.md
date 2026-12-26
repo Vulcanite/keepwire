@@ -10,7 +10,7 @@ KeepWire is new and has had no independent security audit. If you want a mature 
 
 ## What it does
 
-- Stores logins, credit and debit cards, bank accounts, SSH keys and notes.
+- Stores logins, credit and debit cards, bank accounts, SSH keys, API keys and notes.
 - Makes passwords, and keeps the last five of each login.
 - Makes one-time codes (TOTP), so it can replace an authenticator app. You can add one from a picture of the QR code.
 - Fills logins and one-time codes from the extension when you ask it to.

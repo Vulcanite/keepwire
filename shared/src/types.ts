@@ -13,7 +13,7 @@ export interface Envelope {
   ct: string;
 }
 
-export type ItemType = "login" | "card" | "bank" | "sshKey" | "note";
+export type ItemType = "login" | "card" | "bank" | "sshKey" | "apiKey" | "note";
 
 /** What a person types into an item. */
 export interface ItemDraft {

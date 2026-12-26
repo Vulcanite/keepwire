@@ -167,7 +167,7 @@ h1:focus { outline: none; }
   animation: settle 1.4s cubic-bezier(0.3, 0, 0.3, 1);
 }
 .wire-tag:nth-child(even) { animation-duration: 1.7s; }
-.wire-tag:nth-child(1), .wire-tag:nth-child(5) { margin-top: -2px; }
+.wire-tag:first-child, .wire-tag:last-child { margin-top: -2px; }
 .wire-tag .icon { width: 28px; height: 28px; }
 @keyframes settle {
   0% { transform: rotate(14deg); }

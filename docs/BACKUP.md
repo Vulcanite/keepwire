@@ -144,7 +144,7 @@ bin/keepwire export --from vault.db.gz --format json --out vault.json
 This asks for the Secret Key and master password and works offline. It lists any item it cannot decrypt.
 
 - `json` holds everything, with dates and password history.
-- `csv` holds everything except dates and earlier passwords. KeepWire can import all of it. Other password managers can import the logins and notes. Cards, bank accounts and SSH keys are in the `fields` column as JSON.
+- `csv` holds everything except dates and earlier passwords. KeepWire can import all of it. Other password managers can import the logins and notes. Cards, bank accounts, SSH keys and API keys are in the `fields` column as JSON.
 
 **The exported file is not encrypted.** Delete it when you are done.
 

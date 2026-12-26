@@ -223,7 +223,7 @@ test("a backup that outlasts the request is shown as running, not as failed", as
   await screen.findByRole("button", { name: "Back up now" }, { timeout: 5000 });
 });
 
-test("cards, bank accounts, SSH keys and codes can be added, filtered and searched", async () => {
+test("cards, bank accounts, SSH keys, API keys and codes can be added, filtered and searched", async () => {
   const { other, secretKeyText } = await existingVault();
   await unlock(secretKeyText);
   const rows = () => [...document.querySelectorAll("[data-id] .name")].map((e) => e.textContent);
@@ -270,12 +270,24 @@ test("cards, bank accounts, SSH keys and codes can be added, filtered and search
   await screen.findByRole("heading", { name: "Laptop key" });
   await other.sync();
   expect(other.state.items.find((i) => i.item.type === "sshKey")!.item.fields).toEqual({ privateKey: "line 1\nline 2\n" });
+  await filter(/^API keys/);
+  expect(screen.getByText("No API keys yet.")).toBeTruthy();
+  await click("New API key");
+  await type("Name", "Payments");
+  await type("Service", "Stripe");
+  await type("API key", "sk_live_canary");
+  await click("Save");
+  await screen.findByRole("heading", { name: "Payments" });
+  expect(rows()).toEqual(["Payments"]);
+  expect(document.body.textContent).not.toContain("canary");
+  await click("Show API key");
+  expect(document.body.textContent).toContain("sk_live_canary");
 
   await filter(/^One-time codes/);
   expect(rows()).toEqual([]);
   expect(screen.queryByRole("heading", { name: "Laptop key" })).toBeNull();
-  await filter(/^All items\s?4/);
-  expect(rows()).toEqual(["DBS", "Laptop key", "Salary", "Travel card"]);
+  await filter(/^All items\s?5/);
+  expect(rows()).toEqual(["DBS", "Laptop key", "Payments", "Salary", "Travel card"]);
   await type("Search", "visa");
   expect(rows()).toEqual(["Travel card"]);
   await type("Search", "987");
