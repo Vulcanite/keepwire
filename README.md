@@ -250,6 +250,7 @@ The extension was tested in Chromium 161, Edge 159 and Firefox 162. Brave uses t
 - [docs/BACKUP.md](docs/BACKUP.md): backups, restore and export
 - [docs/CERTIFICATE.md](docs/CERTIFICATE.md): certificates and the alternatives
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): code layout and tests
+- [SECURITY.md](SECURITY.md): how to report a security problem
 
 ## License
 
