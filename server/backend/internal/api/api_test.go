@@ -526,7 +526,13 @@ func TestRekey(t *testing.T) {
 		}
 	}
 
+	// The login key was right each time, so these are not guesses.
 	s.clock.advance(time.Hour / 2)
+	for range addrFree + 2 {
+		s.do("POST", "/rekey", with(body, "seq", 3)).want(409, "vault_changed")
+		s.do("POST", "/rekey", with(body, "items", []object{item(1, 5)})).want(409, "conflict")
+	}
+
 	res := s.do("POST", "/rekey", body)
 	res.want(200, "")
 	if v := res.json(); v["seq"] != 7.0 || len(v["items"].([]any)) != 3 {
@@ -580,6 +586,52 @@ func TestSessionEndsWhileARequestArrives(t *testing.T) {
 			}
 			s.do("POST", "/login", login(1)).want(200, "") // the keys are still the same
 		})
+	}
+}
+
+// The deadline of the replacement must also hold over HTTP/2, which browsers use.
+func TestRekeyMayTakeLong(t *testing.T) {
+	const timeout = 300 * time.Millisecond
+	for _, http2 := range []bool{false, true} {
+		s := newVault(t)
+		srv := httptest.NewUnstartedServer(s.handler)
+		srv.EnableHTTP2 = http2
+		srv.Config.ReadTimeout, srv.Config.WriteTimeout = timeout, timeout
+		srv.StartTLS()
+		defer srv.Close()
+
+		slowly := func(path string, body object) (*http.Response, error) {
+			raw, _ := json.Marshal(body)
+			in, out := io.Pipe()
+			go func() {
+				out.Write(raw[:len(raw)/2])
+				time.Sleep(3 * timeout)
+				out.Write(raw[len(raw)/2:])
+				out.Close()
+			}()
+			r, err := http.NewRequest("POST", srv.URL+"/api/v1"+path, in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r.Host = "vault.test"
+			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("Authorization", "Bearer "+s.token)
+			return srv.Client().Do(r)
+		}
+		// The limit is real: another route runs into it.
+		if res, err := slowly("/items/batch", object{"items": []object{with(write(0), "id", itemID(1))}}); err == nil && res.StatusCode == 200 {
+			t.Errorf("HTTP/2 %v: a slow batch was accepted", http2)
+		}
+		res, err := slowly("/rekey", object{
+			"currentAuthKey": authKey(1), "kdf": kdf(), "authKey": authKey(2), "wrappedVaultKey": envelope(48), "seq": 0, "items": []object{},
+		})
+		if err != nil {
+			t.Fatalf("HTTP/2 %v: %v", http2, err)
+		}
+		body, err := io.ReadAll(res.Body)
+		if res.StatusCode != 200 || err != nil || (res.ProtoMajor == 2) != http2 {
+			t.Errorf("%s: got %d %s, %v", res.Proto, res.StatusCode, body, err)
+		}
 	}
 }
 

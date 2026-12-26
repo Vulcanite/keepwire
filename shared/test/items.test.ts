@@ -25,6 +25,7 @@ describe("one-time codes", () => {
     expect(await totpCode(bare, 59_000)).toBe("287082");
     const link = parseTotp("otpauth://totp/Example:a%40b.c?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA256&digits=8&period=60&issuer=Example");
     expect(link).toEqual({ secret: ascii(20), hash: "SHA-256", digits: 8, period: 60 });
+    expect(parseTotp("otpauth://totp/x?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ#top")).toEqual(bare);
   });
 
   it.each(["", "hello world 1", "ABC", "otpauth://hotp/x?secret=GEZDGNBVGY3TQOJQ&counter=1", "otpauth://totp/x?secret=GEZDGNBVGY3TQOJQ&digits=99", "otpauth://totp/x?secret=GEZDGNBVGY3TQOJQ&period=0", "otpauth://totp/x?secret=GEZDGNBVGY3TQOJQ&algorithm=constructor", "otpauth://totp/x"])(

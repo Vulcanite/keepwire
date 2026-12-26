@@ -16,6 +16,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
@@ -214,6 +215,64 @@ func TestRestoreRefusesWhileServerRuns(t *testing.T) {
 	}
 }
 
+// withoutRules turns a table into one with the same data and no constraints, which SQLite calls undamaged.
+func withoutRules(table string) string {
+	return `CREATE TABLE copy AS SELECT * FROM ` + table + `; DROP TABLE ` + table + `; ALTER TABLE copy RENAME TO ` + table
+}
+
+func TestRestoreMakesItsOwnTables(t *testing.T) {
+	src := filepath.Join(t.TempDir(), "b.db")
+	makeVault(t, src, withoutRules("vault"), withoutRules("items"), `CREATE TABLE extra (x)`, `INSERT INTO meta VALUES ('backup_last_size', '5')`)
+	cfg := testConfig(t)
+	if err := restore(ctx, cfg, []string{"--from", src}, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	clean := filepath.Join(t.TempDir(), "clean.db")
+	makeVault(t, clean)
+	tables := func(path string) (out string) {
+		db, err := sql.Open("sqlite", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		if err := db.QueryRow(`SELECT group_concat(sql, ';') FROM (SELECT sql FROM sqlite_master ORDER BY name)`).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		var size int
+		if err := db.QueryRow(`SELECT count(*) FROM meta WHERE key = 'backup_last_size'`).Scan(&size); err != nil || (path == cfg.DBPath && size != 1) {
+			t.Errorf("the backup status is lost: %d, %v", size, err)
+		}
+		return out
+	}
+	if got, want := tables(cfg.DBPath), tables(clean); got != want {
+		t.Errorf("tables:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// Two restores within a second want the same name for the old database.
+func TestSwapFailsBeforeItChangesAnything(t *testing.T) {
+	dir := t.TempDir()
+	path, candidate := filepath.Join(dir, "keepwire.db"), filepath.Join(dir, "new.db")
+	files := map[string]string{path: "old", path + "-wal": "log", candidate: "new"}
+	now := time.Now().UTC()
+	for i := range 5 {
+		files[path+".replaced-"+now.Add(time.Duration(i)*time.Second).Format("2006-01-02T15-04-05Z")] = "older"
+	}
+	for name, text := range files {
+		if err := os.WriteFile(name, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := swap(candidate, path); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("err = %v", err)
+	}
+	for name, want := range files {
+		if got, err := os.ReadFile(name); string(got) != want {
+			t.Errorf("%s = %q, %v", name, got, err)
+		}
+	}
+}
+
 func TestRestoreRefusesBadBackups(t *testing.T) {
 	dir := t.TempDir()
 	file := func(name string, data []byte) string {
@@ -248,6 +307,8 @@ func TestRestoreRefusesBadBackups(t *testing.T) {
 		"trigger":     vault("trigger.db", `CREATE TRIGGER t AFTER INSERT ON items BEGIN DELETE FROM items; END`),
 		"new schema":  vault("schema.db", `UPDATE meta SET value = '999' WHERE key = 'schema_version'`),
 		"no items":    vault("table.db", `DROP TABLE items`),
+		"two vaults":  vault("two.db", withoutRules("vault"), `INSERT INTO vault SELECT 2, vault_id, kdf, verifier, wrapped_vault_key, seq, created_at, updated_at FROM vault`),
+		"an id twice": vault("twice.db", withoutRules("items"), `INSERT INTO items SELECT id, revision, 1, deleted, envelope, updated_at FROM items WHERE seq = 3`),
 		"no settings": "latest",
 	} {
 		cfg := testConfig(t)

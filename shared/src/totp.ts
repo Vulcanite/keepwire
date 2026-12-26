@@ -31,7 +31,7 @@ const HASHES = { SHA1: "SHA-1", SHA256: "SHA-256", SHA512: "SHA-512" } as const;
 /** Reads what a site shows next to its QR code: a base32 key, or the otpauth:// link inside the QR code. */
 export function parseTotp(text: string): Totp {
   if (!/^\s*otpauth:/i.test(text)) return { secret: fromBase32(text), hash: "SHA-1", digits: 6, period: 30 };
-  const link = /^\s*otpauth:\/\/([^/?]+)[^?]*\?(.*)$/i.exec(text);
+  const link = /^\s*otpauth:\/\/([^/?]+)[^?]*\?([^#]*)/i.exec(text);
   if (link?.[1]?.toLowerCase() !== "totp") throw new Error("Only time-based codes (otpauth://totp) are supported");
   const params = new URLSearchParams(link[2]!.trim());
   const name = (params.get("algorithm") ?? "SHA1").toUpperCase().replace("-", "");

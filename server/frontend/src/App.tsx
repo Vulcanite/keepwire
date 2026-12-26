@@ -1,5 +1,6 @@
 import { Api } from "@keepwire/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { setAddRequest } from "./addRequest.ts";
 import { errorText } from "./format.ts";
 import { host } from "./host.ts";
 import { Outside } from "./Outside.tsx";
@@ -57,12 +58,14 @@ export function App() {
     const round = ++locks.current;
     vault.current?.close();
     vault.current = null;
+    setAddRequest(null); // it can hold a generated password
     setPhase({ name: "locked", notice, round });
   }, []);
   /** The popup was locked. What is already locked keeps its notice, unless it was just opening. */
   const lockToo = useCallback(() => {
     if (vault.current) return lock("Locked together with the extension.");
     const round = ++locks.current;
+    setAddRequest(null);
     setPhase((p) => (p.name === "locked" ? { ...p, notice: opening.current ? LOCKED_WHILE_OPENING : p.notice, round } : p));
     opening.current = false;
   }, [lock]);

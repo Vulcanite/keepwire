@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -183,11 +184,19 @@ func backupNow(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	return backup.New(st.DB(), cfg, log).Run(ctx)
 }
 
-// openExisting does not create the database: these commands often run as root, and the service
-// could not open a file that root made.
+// openExisting is for commands beside the server. They often run as root, and the service could not open
+// what root made. So it does not create the database, and goes on as the user who owns it.
 func openExisting(ctx context.Context, cfg config.Config) (*store.Store, error) {
-	if _, err := os.Stat(cfg.DBPath); err != nil {
+	info, err := os.Stat(cfg.DBPath)
+	if err != nil {
 		return nil, fmt.Errorf("no database yet, start the server first: %w", err)
+	}
+	if owner, ok := info.Sys().(*syscall.Stat_t); ok && os.Geteuid() == 0 {
+		uid, gid := int(owner.Uid), int(owner.Gid)
+		// The user goes last, because only root may change the groups.
+		if err := cmp.Or(syscall.Setgroups([]int{gid}), syscall.Setgid(gid), syscall.Setuid(uid)); err != nil {
+			return nil, fmt.Errorf("become the owner of %s: %w", cfg.DBPath, err)
+		}
 	}
 	return store.Open(ctx, cfg.DBPath)
 }

@@ -27,6 +27,7 @@ const (
 	rekeyBody = 32 << 20 // the whole vault at once
 	maxBatch  = 500
 
+	rekeyTimeout  = 5 * time.Minute // the client waits as long
 	backupTimeout = 10 * time.Minute
 )
 
@@ -229,6 +230,8 @@ func (s *Server) limited(w http.ResponseWriter, r *http.Request, check func() er
 		s.limiter.succeeded(addr)
 	} else if errors.Is(err, store.ErrBadCredentials) {
 		s.log.Warn("wrong credentials", "client", addr, "route", r.Pattern)
+	} else if _, conflict := errors.AsType[*store.ConflictError](err); conflict || errors.Is(err, store.ErrVaultChanged) {
+		s.limiter.succeeded(addr) // the store looks at these only after the credentials
 	}
 	return err
 }
@@ -406,6 +409,11 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, sess sto
 }
 
 func (s *Server) rekey(w http.ResponseWriter, r *http.Request, sess store.Session) error {
+	// A large vault on a slow connection takes longer than other requests.
+	conn, deadline := http.NewResponseController(w), time.Now().Add(rekeyTimeout)
+	conn.SetReadDeadline(deadline)
+	conn.SetWriteDeadline(deadline.Add(time.Minute))
+
 	var req struct {
 		keyChange
 		Seq   *int64      `json:"seq"`
@@ -425,10 +433,9 @@ func (s *Server) rekey(w http.ResponseWriter, r *http.Request, sess store.Sessio
 	if err != nil {
 		return err
 	}
-	res := syncResponse{Items: []store.ItemRecord{}}
-	err = s.limited(w, r, func() error {
-		seq, records, err := s.store.Rekey(r.Context(), sess.ID, change, *req.Seq, writes)
-		res.Seq, res.Items = seq, append(res.Items, records...)
+	res := syncResponse{}
+	err = s.limited(w, r, func() (err error) {
+		res.Seq, res.Items, err = s.store.Rekey(r.Context(), sess.ID, change, *req.Seq, writes)
 		return err
 	})
 	if err != nil {

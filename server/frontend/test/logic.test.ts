@@ -4,6 +4,7 @@ import { copySecret, copyText } from "../src/clipboard.ts";
 import { deviceName } from "../src/format.ts";
 import { backupWarning, certWarning } from "../src/health.ts";
 import { webUrl } from "../src/items.ts";
+import { lastSeq, noteSeq } from "../src/storage.ts";
 import { passwordHint } from "../src/strength.ts";
 import { FakeServer } from "./fakeServer.ts";
 
@@ -13,6 +14,14 @@ test("only web links can be opened", () => {
   expect(webUrl("http://router.lan")).toBe("http://router.lan/");
   for (const bad of ["javascript:alert(1)", " javascript:alert(1)", "data:text/html,x", "file:///etc/passwd", "android://a@b", ""])
     expect(webUrl(bad), bad).toBeNull();
+});
+
+test("a damaged change counter does not switch the rollback check off for good", () => {
+  localStorage.setItem("keepwire.lastSeq", "vault|x");
+  expect(lastSeq("vault")).toBe(0);
+  noteSeq("vault", 7);
+  expect(lastSeq("vault")).toBe(7);
+  localStorage.clear();
 });
 
 test("backup and certificate warnings", () => {

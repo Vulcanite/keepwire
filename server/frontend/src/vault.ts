@@ -33,6 +33,8 @@ import { forgetSeq, lastSeq, noteSeq } from "./storage.ts";
 
 const BATCH_ITEMS = 500;
 const BATCH_BYTES = 4 * 1024 * 1024; // keeps an upload inside the API client's 15 second limit
+const MAX_REKEY_BYTES = 32 * 1024 * 1024; // what the server takes in one request
+const ITEM_OVERHEAD = 150; // of an item in that request, besides its ciphertext
 
 export interface VaultState {
   items: DecryptedItem[];
@@ -358,6 +360,10 @@ export class Vault {
         } else if (await this.crypto.isSignedDeletion(record)) {
           items.push({ id, baseRevision, deleted, envelope: await crypto.signDeletion(id, baseRevision + 1) });
         } // A deletion without proof stays that way. Signing it here would vouch for the server.
+      }
+      const bytes = items.reduce((sum, i) => sum + i.envelope.ct.length + ITEM_OVERHEAD, 0);
+      if (bytes > MAX_REKEY_BYTES) {
+        throw new Error("This vault holds more than about 24 MB, which is too much to encrypt again in one go. Delete large notes, then try again.");
       }
       const { seq } = this.local;
       const res = await this.api.rekey({ ...change, seq, items }).catch(async (e: unknown) => {
