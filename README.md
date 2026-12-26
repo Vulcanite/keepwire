@@ -29,14 +29,10 @@ KeepWire is new and has had no independent security audit. If you want a mature 
 
 ## How it works
 
-```
- your devices                          your server (1 GB is enough)
-+-------------------+   WireGuard    +------------------------------+     HTTPS     +-----------+
-| browser extension |--------------->| keepwire, 10.66.66.1:443     |-------------->| R2 bucket |
-| or web page       |  HTTPS inside  | one program, SQLite database |  one backup   | locked    |
-| encrypts here     |                | stores only ciphertext       |  every day    | 30 days   |
-+-------------------+                +------------------------------+               +-----------+
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/how-it-works-dark.png">
+  <img src="docs/how-it-works-light.png" alt="Your devices keep the master password and the Secret Key, and encrypt everything. They reach your server with HTTPS inside WireGuard. There KeepWire, one program, stores only encrypted items in SQLite. It sends one backup every day to Cloudflare R2, where it is locked for 30 days.">
+</picture>
 
 Two secrets open the vault: a **master password** that you remember, and a **Secret Key** that KeepWire makes at setup and keeps on your devices. Someone who steals the database or a backup cannot guess the master password, because the Secret Key is random and is not in the stolen data.
 
