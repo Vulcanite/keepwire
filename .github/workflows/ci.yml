@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned to commits, because a tag can be moved.
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/backend/go.mod
+          cache-dependency-path: server/backend/go.sum
+
+      - run: npm ci
+      - run: make test
+      - run: make build extension
+      - name: Lint the Firefox extension
+        run: npm run lint:firefox -w client
+
+      - name: Start an S3 server for the backup tests
+        run: >
+          docker run -d --name s3 -p 127.0.0.1:18400:7070 --tmpfs /data
+          -e ROOT_ACCESS_KEY=keepwire-test -e ROOT_SECRET_KEY=keepwire-test-secret
+          versity/versitygw@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158 posix /data
+      - name: Go tests with the race detector
+        working-directory: server/backend
+        env:
+          KEEPWIRE_TEST_S3_ENDPOINT: http://127.0.0.1:18400
+          KEEPWIRE_TEST_S3_KEY_ID: keepwire-test
+          KEEPWIRE_TEST_S3_SECRET: keepwire-test-secret
+        run: |
+          timeout 30 sh -c 'until curl -s -o /dev/null http://127.0.0.1:18400; do sleep 1; done'
+          go test -race ./...
+
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck deploy/*.sh

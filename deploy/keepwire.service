@@ -1,0 +1,66 @@
+# install.sh fills in @INTERFACE@ and installs this file.
+
+[Unit]
+Description=KeepWire password vault
+Documentation=https://github.com/Vulcanite/keepwire
+# Wants, not Requires: the server keeps running while the interface restarts. Its socket stays bound
+# to the VPN address and works again as soon as the address is back.
+Wants=wg-quick@@INTERFACE@.service
+After=wg-quick@@INTERFACE@.service
+# If the interface is not up yet, keep trying.
+StartLimitIntervalSec=0
+
+[Service]
+User=keepwire
+Group=keepwire
+# Read by systemd as root. The server's own user cannot open the file.
+EnvironmentFile=/etc/keepwire/keepwire.env
+# "+" runs these two as root, outside the sandbox below.
+ExecStartPre=+/usr/local/libexec/keepwire/firewall.sh open @INTERFACE@ ${KEEPWIRE_LISTEN}
+ExecStart=/usr/local/libexec/keepwire/keepwire serve
+ExecStopPost=+/usr/local/libexec/keepwire/firewall.sh close
+Restart=on-failure
+RestartSec=5
+
+# The server needs about 40 MB. The limit protects the VPN on a 1 GB machine.
+MemoryHigh=160M
+MemoryMax=256M
+TasksMax=64
+
+# Files: read-only system, one writable directory.
+StateDirectory=keepwire
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+# Rights: none, except listening on port 443.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+
+# Kernel and other processes.
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

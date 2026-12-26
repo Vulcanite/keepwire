@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "types": ["chrome", "node", "vite/client"] },
+  "include": ["src", "scripts", "test", "vite.config.ts"]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@keepwire/client",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint:firefox": "web-ext lint --source-dir dist/firefox",
+    "icons": "node scripts/icons.ts",
+    "e2e": "node test/e2e.ts"
+  },
+  "dependencies": {
+    "@keepwire/frontend": "^0.1.0",
+    "@keepwire/shared": "^0.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "qr": "^0.7.2"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "masterPassword": "correct horse battery staple éﬁ",
+  "secretKey": "KW1-208H-44RM-2MB1-E60S-38DH-R78Y-3WFP",
+  "secretKeyBytes": "EBESExQVFhcYGRobHB0eHw==",
+  "kdf": {
+    "alg": "argon2id",
+    "memoryKiB": 65536,
+    "iterations": 3,
+    "parallelism": 1,
+    "salt": "AAECAwQFBgcICQoLDA0ODw=="
+  },
+  "vaultId": "6f1c1c9e-3a5b-4c62-9d0e-5b8f3a2d7c11",
+  "authKey": "sfNt5Qh0IAcvV5aJal+KtFTzeyWfPNkHp5MfiI52rwQ=",
+  "wrapKey": "tz11wOdca8zfY1bZtyQAs241CCDxpcS6PxbGTYDL3cQ=",
+  "vaultKey": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8=",
+  "wrappedVaultKey": {
+    "v": 1,
+    "nonce": "gIGCg4SFhoeIiYqL",
+    "ct": "mGU6Rl+1QIhzY+SINXhOOibXYpB+W0yKnMQxkAaEe119vdDOdX/lpeiNdm9slGiZ"
+  },
+  "item": {
+    "id": "0b9e7a54-1f2d-4e3c-8a6b-9c0d1e2f3a4b",
+    "revision": 3,
+    "plaintext": {
+      "type": "login",
+      "name": "Example",
+      "username": "alice",
+      "password": "päss \"quoted\"",
+      "urls": [
+        "https://example.com/login"
+      ],
+      "totp": "GEZDGNBVGY3TQOJQ",
+      "fields": {},
+      "notes": "line one\nline two",
+      "favorite": true,
+      "createdAt": "2026-12-26T00:00:00Z",
+      "updatedAt": "2026-12-26T00:00:00Z",
+      "passwordHistory": [
+        {
+          "password": "old",
+          "changedAt": "2026-12-25T00:00:00Z"
+        }
+      ]
+    },
+    "envelope": {
+      "v": 1,
+      "nonce": "oKGio6Slpqeoqaqr",
+      "ct": "l2NS+kH9+QBVLxou6r3wcjuzuYTcYuG2xQaq8R3xR/YZ2cbrae+7XO7KPeXtVfUhrF6WF1vYb35s+eYgWPelwiTKPyysnpVYVXj4ypYJRtS2ReYTadX0M2p9uNL0CzH+1oEryRH1ufHiiUb9CVvg4j42t+ii7SqIN1hDgxbIwnZ4TbOhus14d5ez6lQiuZb9DFIQQvOyvME2EPr0rCgKYRXB0mayK+SApDxtSG7rbGO3WH2ByA4v9JEj02tawWm+CoYZ9xdIf5p4bjFPwVXloy/sOS4Rn+cWD/Pb0Le9he0WB87n6nkGPyyiAgAma/grnXTkyzVFgQnMrD369CqL0aeBmeY7J5roOpHo8wQRB8loxQwX/v58pU97WCiNaQDLTOrAVX0YkoUMc6RneAGxrHndZvWcELfXOpMUBW5ESLoIxCMAVJszI/k5EzGE0LlkwclT6dT/tkeH4Zd3qJ/OrwE3o2/10ulCqs8EKdYaoXK7/KHNc9wBDLpoSF4bOKkGe81lgxjJz3UVzb89OeT0PS0xfLLZ9y/ryZHz8gYWeiJlQjXb2Re6A8NVEvg1tvKw60mWlEL6dKyZ+boEzQD5pCaHRKN6rcKEnIV7WgsIpMbpr8dgmB0tu2HaNZtaHpl4F8sDs64z3yIXhXpwO0LzYY1zKWx1Q6CsKvhw69/aFa04/J1Z/K0UamHu2PlCxVk3"
+    }
+  },
+  "deletion": {
+    "id": "0b9e7a54-1f2d-4e3c-8a6b-9c0d1e2f3a4b",
+    "revision": 4,
+    "envelope": {
+      "v": 1,
+      "nonce": "wMHCw8TFxsfIycrL",
+      "ct": "i0r7jD3zAYLmBjEsEfF5Tw=="
+    }
+  }
+}
