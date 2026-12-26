@@ -47,6 +47,12 @@ shellcheck deploy/*.sh
 
 `KEEPWIRE_BROWSER=/path/to/msedge npm run e2e -w client` runs the extension tests in another Chromium-based browser. Add `KEEPWIRE_PORT=18310` to run two at the same time.
 
+`client/test/random.test.ts` runs random sequences of edits, locks, lost connections and restored backups, and checks that nothing disappears or is overwritten without a warning. `make test` runs a few. After a change to syncing, run more, each time with another seed:
+
+```sh
+cd client && RUNS=1000 SEED=5000 LIMIT=90 npx vitest run test/random.test.ts
+```
+
 `shared/test/vectors.json` keeps the TypeScript and Go encryption in step. If you change the format, add a new version. Do not edit the old vectors, because old backups must stay readable.
 
 The backup tests use a small fake by default. To run them against a real S3 server as well, as CI does:
