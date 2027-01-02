@@ -7,7 +7,8 @@ Documentation=https://github.com/Vulcanite/keepwire
 # to the VPN address and works again as soon as the address is back.
 Wants=wg-quick@@INTERFACE@.service
 After=wg-quick@@INTERFACE@.service
-# If the interface is not up yet, keep trying.
+# The server waits 30 seconds for the VPN address and then exits. Keep trying, so that it comes back
+# however late the interface is.
 StartLimitIntervalSec=0
 
 [Service]
