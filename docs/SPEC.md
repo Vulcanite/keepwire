@@ -149,7 +149,7 @@ Environment variables. The service reads them from `/etc/keepwire/keepwire.env` 
 
 | Name | Default | Meaning |
 |---|---|---|
-| `KEEPWIRE_LISTEN` | `127.0.0.1:8443` | Address and port. Public and wildcard addresses are refused unless `KEEPWIRE_ALLOW_PUBLIC=1`. |
+| `KEEPWIRE_LISTEN` | `127.0.0.1:8443` | Address and port. Public and wildcard addresses are refused unless `KEEPWIRE_ALLOW_PUBLIC=1`. If no interface has the address, the server waits up to 30 seconds and then exits. The service starts it again until the address is there. |
 | `KEEPWIRE_HOSTS` | host part of the listen address, plus `localhost` | Comma-separated host names clients use |
 | `KEEPWIRE_TLS_CERT`, `KEEPWIRE_TLS_KEY` | none | PEM files, reloaded when they change. Without them the server starts only on loopback, over plain HTTP, for development. |
 | `KEEPWIRE_DB` | `/var/lib/keepwire/keepwire.db` | Database path |

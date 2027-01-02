@@ -116,8 +116,12 @@ start_service() {
         return
     fi
     systemctl restart keepwire
-    sleep 3
-    if ! systemctl is-active --quiet keepwire; then
+    # Active is not enough, because the server may still be waiting for the VPN address.
+    local listen tries=0
+    listen=$(sed -n "s/^KEEPWIRE_LISTEN=//p" "$CONFIG" | tr -d " \"'")
+    until [[ -n $(ss -Hltn "src ${listen:-127.0.0.1:8443}") ]] || (( ++tries > 10 )); do sleep 1; done
+    sleep 1
+    if (( tries > 10 )) || ! systemctl is-active --quiet keepwire; then
         info "The server did not start. See: sudo journalctl -u keepwire -n 30"
         if [[ -e $PROGRAM_DIR/keepwire.previous ]]; then
             info "To go back to the previous version:"

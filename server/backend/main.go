@@ -40,6 +40,9 @@ const usage = `usage: keepwire <command>
 
 var errUsage = errors.New(usage)
 
+// How long serve waits for the VPN address. At boot the interface can come up after the server.
+const addressWait = 30 * time.Second
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -125,7 +128,10 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		MaxHeaderBytes:    16 << 10,
 		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 	}
-	ln, err := net.Listen("tcp", cfg.Listen)
+	ln, err := listen(ctx, cfg.Listen, addressWait, log)
+	if ctx.Err() != nil {
+		return nil // the service was stopped while it waited
+	}
 	if err != nil {
 		return err
 	}
@@ -159,6 +165,28 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return srv.Shutdown(ctx)
+}
+
+// listen opens the address. If no interface has it yet, it tries again until the wait is over.
+func listen(ctx context.Context, addr string, wait time.Duration, log *slog.Logger) (net.Listener, error) {
+	deadline := time.Now().Add(wait)
+	for first := true; ; first = false {
+		ln, err := net.Listen("tcp", addr)
+		if !errors.Is(err, syscall.EADDRNOTAVAIL) {
+			return ln, err
+		}
+		if time.Now().After(deadline) {
+			return nil, fmt.Errorf("no interface got the address within %s, is the VPN up? %w", wait, err)
+		}
+		if first {
+			log.Info("waiting for the address, no interface has it yet", "addr", addr, "up_to", wait)
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
 }
 
 func setupToken(ctx context.Context, cfg config.Config) error {
